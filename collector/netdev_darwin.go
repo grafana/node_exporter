@@ -26,7 +26,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func getNetDevStats(filter *deviceFilter, logger *slog.Logger) (netDevStats, error) {
+func getNetDevStats(_ *NodeCollectorConfig, filter *deviceFilter, logger *slog.Logger) (netDevStats, error) {
 	netDev := netDevStats{}
 
 	ifs, err := net.Interfaces()
@@ -174,7 +174,7 @@ type ifMibData struct {
 	Data          [128]byte // generic information and statistics
 }
 
-func getNetDevLabels() (map[string]map[string]string, error) {
+func getNetDevLabels(_ *NodeCollectorConfig) (map[string]map[string]string, error) {
 	// to be implemented if needed
 	return nil, nil
 }

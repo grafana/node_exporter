@@ -72,7 +72,7 @@ func init() {
 }
 
 // NewThermCollector returns a new Collector exposing current CPU power levels.
-func NewThermCollector(logger *slog.Logger) (Collector, error) {
+func NewThermCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &thermCollector{
 		cpuSchedulerLimit: typedDesc{
 			desc: prometheus.NewDesc(

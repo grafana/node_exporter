@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
@@ -31,44 +30,11 @@ import (
 // * filesystemCollector.GetStats
 
 var (
-	mountPointsExcludeSet bool
-	mountPointsExclude    = kingpin.Flag(
-		"collector.filesystem.mount-points-exclude",
-		"Regexp of mount points to exclude for filesystem collector. (mutually exclusive to mount-points-include)",
-	).Default(defMountPointsExcluded).PreAction(func(_ *kingpin.ParseContext) error {
-		mountPointsExcludeSet = true
-		return nil
-	}).String()
-	oldMountPointsExcluded = kingpin.Flag(
-		"collector.filesystem.ignored-mount-points",
-		"Regexp of mount points to ignore for filesystem collector.",
-	).Hidden().String()
-	mountPointsInclude = kingpin.Flag(
-		"collector.filesystem.mount-points-include",
-		"Regexp of mount points to include for filesystem collector. (mutually exclusive to mount-points-exclude)",
-	).String()
-
-	fsTypesExcludeSet bool
-	fsTypesExclude    = kingpin.Flag(
-		"collector.filesystem.fs-types-exclude",
-		"Regexp of filesystem types to exclude for filesystem collector. (mutually exclusive to fs-types-include)",
-	).Default(defFSTypesExcluded).PreAction(func(_ *kingpin.ParseContext) error {
-		fsTypesExcludeSet = true
-		return nil
-	}).String()
-	oldFSTypesExcluded = kingpin.Flag(
-		"collector.filesystem.ignored-fs-types",
-		"Regexp of filesystem types to ignore for filesystem collector.",
-	).Hidden().String()
-	fsTypesInclude = kingpin.Flag(
-		"collector.filesystem.fs-types-include",
-		"Regexp of filesystem types to include for filesystem collector. (mutually exclusive to fs-types-exclude)",
-	).String()
-
 	filesystemLabelNames = []string{"device", "mountpoint", "fstype", "device_error"}
 )
 
 type filesystemCollector struct {
+	config                        *NodeCollectorConfig
 	mountPointFilter              deviceFilter
 	fsTypeFilter                  deviceFilter
 	sizeDesc, freeDesc, availDesc *prometheus.Desc
@@ -96,7 +62,7 @@ func init() {
 }
 
 // NewFilesystemCollector returns a new Collector exposing filesystems stats.
-func NewFilesystemCollector(logger *slog.Logger) (Collector, error) {
+func NewFilesystemCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	const subsystem = "filesystem"
 
 	sizeDesc := prometheus.NewDesc(
@@ -154,17 +120,18 @@ func NewFilesystemCollector(logger *slog.Logger) (Collector, error) {
 		nil,
 	)
 
-	mountPointFilter, err := newMountPointsFilter(logger)
+	mountPointFilter, err := newMountPointsFilter(config.Filesystem, logger)
 	if err != nil {
 		return nil, fmt.Errorf("unable to parse mount points filter flags: %w", err)
 	}
 
-	fsTypeFilter, err := newFSTypeFilter(logger)
+	fsTypeFilter, err := newFSTypeFilter(config.Filesystem, logger)
 	if err != nil {
 		return nil, fmt.Errorf("unable to parse fs types filter flags: %w", err)
 	}
 
 	return &filesystemCollector{
+		config:           config,
 		mountPointFilter: mountPointFilter,
 		fsTypeFilter:     fsTypeFilter,
 		sizeDesc:         sizeDesc,
@@ -240,60 +207,70 @@ func (c *filesystemCollector) Update(ch chan<- prometheus.Metric) error {
 	return nil
 }
 
-func newMountPointsFilter(logger *slog.Logger) (deviceFilter, error) {
-	if *oldMountPointsExcluded != "" {
-		if !mountPointsExcludeSet {
+func newMountPointsFilter(config FilesystemConfig, logger *slog.Logger) (deviceFilter, error) {
+	exclude := valueOr(config.MountPointsExclude, "")
+	include := valueOr(config.MountPointsInclude, "")
+	if !config.MountPointsExcludeSet && exclude == "" { // use default if flag is not set
+		exclude = defMountPointsExcluded
+	}
+	if old := valueOr(config.OldMountPointsExcluded, ""); old != "" {
+		if !config.MountPointsExcludeSet {
 			logger.Warn("--collector.filesystem.ignored-mount-points is DEPRECATED and will be removed in 2.0.0, use --collector.filesystem.mount-points-exclude")
-			*mountPointsExclude = *oldMountPointsExcluded
+			exclude = old
 		} else {
 			return deviceFilter{}, errors.New("--collector.filesystem.ignored-mount-points and --collector.filesystem.mount-points-exclude are mutually exclusive")
 		}
 	}
 
-	if *mountPointsInclude != "" && !mountPointsExcludeSet {
+	if include != "" && !config.MountPointsExcludeSet {
 		logger.Debug("mount-points-exclude flag not set when mount-points-include flag is set, assuming include is desired")
-		*mountPointsExclude = ""
+		exclude = ""
 	}
 
-	if *mountPointsExclude != "" && *mountPointsInclude != "" {
+	if exclude != "" && include != "" {
 		return deviceFilter{}, errors.New("--collector.filesystem.mount-points-exclude and --collector.filesystem.mount-points-include are mutually exclusive")
 	}
 
-	if *mountPointsExclude != "" {
-		logger.Info("Parsed flag --collector.filesystem.mount-points-exclude", "flag", *mountPointsExclude)
+	if exclude != "" {
+		logger.Info("Parsed flag --collector.filesystem.mount-points-exclude", "flag", exclude)
 	}
-	if *mountPointsInclude != "" {
-		logger.Info("Parsed flag --collector.filesystem.mount-points-include", "flag", *mountPointsInclude)
+	if include != "" {
+		logger.Info("Parsed flag --collector.filesystem.mount-points-include", "flag", include)
 	}
 
-	return newDeviceFilter(*mountPointsExclude, *mountPointsInclude), nil
+	return newDeviceFilter(exclude, include), nil
 }
 
-func newFSTypeFilter(logger *slog.Logger) (deviceFilter, error) {
-	if *oldFSTypesExcluded != "" {
-		if !fsTypesExcludeSet {
+func newFSTypeFilter(config FilesystemConfig, logger *slog.Logger) (deviceFilter, error) {
+	exclude := valueOr(config.FSTypesExclude, "")
+	include := valueOr(config.FSTypesInclude, "")
+	if !config.FSTypesExcludeSet && exclude == "" { // use default if flag is not set
+		exclude = defFSTypesExcluded
+	}
+	if old := valueOr(config.OldFSTypesExcluded, ""); old != "" {
+		if !config.FSTypesExcludeSet {
 			logger.Warn("--collector.filesystem.ignored-fs-types is DEPRECATED and will be removed in 2.0.0, use --collector.filesystem.fs-types-exclude")
-			*fsTypesExclude = *oldFSTypesExcluded
+			exclude = old
 		} else {
 			return deviceFilter{}, errors.New("--collector.filesystem.ignored-fs-types and --collector.filesystem.fs-types-exclude are mutually exclusive")
 		}
 	}
 
-	if *fsTypesInclude != "" && !fsTypesExcludeSet {
+	if include != "" && !config.FSTypesExcludeSet {
 		logger.Debug("fs-types-exclude flag not set when fs-types-include flag is set, assuming include is desired")
-		*fsTypesExclude = ""
+		exclude = ""
 	}
 
-	if *fsTypesExclude != "" && *fsTypesInclude != "" {
+	if exclude != "" && include != "" {
 		return deviceFilter{}, errors.New("--collector.filesystem.fs-types-exclude and --collector.filesystem.fs-types-include are mutually exclusive")
 	}
 
-	if *fsTypesExclude != "" {
-		logger.Info("Parsed flag --collector.filesystem.fs-types-exclude", "flag", *fsTypesExclude)
+	if exclude != "" {
+		logger.Info("Parsed flag --collector.filesystem.fs-types-exclude", "flag", exclude)
 	}
-	if *fsTypesInclude != "" {
-		logger.Info("Parsed flag --collector.filesystem.fs-types-include", "flag", *fsTypesInclude)
+	if include != "" {
+		logger.Info("Parsed flag --collector.filesystem.fs-types-include", "flag", include)
 	}
 
-	return newDeviceFilter(*fsTypesExclude, *fsTypesInclude), nil
+	return newDeviceFilter(exclude, include), nil
 }

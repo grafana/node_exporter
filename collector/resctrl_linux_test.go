@@ -38,7 +38,7 @@ func (c testResctrlCollector) Describe(ch chan<- *prometheus.Desc) {
 }
 
 func newTestResctrlCollector(logger *slog.Logger) (prometheus.Collector, error) {
-	rc, err := NewResctrlCollector(logger)
+	rc, err := NewResctrlCollector(testConfig, logger)
 	if err != nil {
 		return testResctrlCollector{}, err
 	}
@@ -46,7 +46,7 @@ func newTestResctrlCollector(logger *slog.Logger) (prometheus.Collector, error) 
 }
 
 func TestResctrlMetrics(t *testing.T) {
-	*resctrlPath = "fixtures/resctrl"
+	*testConfig.Resctrl.Path = "fixtures/resctrl"
 
 	// Domain 1 reports "Unavailable" for mbm_local_bytes, so that sample is
 	// absent.
@@ -73,10 +73,10 @@ node_resctrl_memory_bandwidth_bytes_total{domain="1",scope="total"} 1.0509813683
 }
 
 func TestResctrlNotMounted(t *testing.T) {
-	*resctrlPath = t.TempDir()
+	*testConfig.Resctrl.Path = t.TempDir()
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	c, err := NewResctrlCollector(logger)
+	c, err := NewResctrlCollector(testConfig, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

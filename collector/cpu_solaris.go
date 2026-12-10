@@ -27,6 +27,7 @@ import (
 import "C"
 
 type cpuCollector struct {
+	config *NodeCollectorConfig
 	cpu    typedDesc
 	logger *slog.Logger
 }
@@ -35,8 +36,9 @@ func init() {
 	registerCollector("cpu", defaultEnabled, NewCpuCollector)
 }
 
-func NewCpuCollector(logger *slog.Logger) (Collector, error) {
+func NewCpuCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &cpuCollector{
+		config: config,
 		cpu:    typedDesc{nodeCPUSecondsDesc, prometheus.CounterValue},
 		logger: logger,
 	}, nil

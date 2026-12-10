@@ -33,6 +33,7 @@ const (
 var pageSize = os.Getpagesize()
 
 type sockStatCollector struct {
+	config *NodeCollectorConfig
 	logger *slog.Logger
 }
 
@@ -41,12 +42,15 @@ func init() {
 }
 
 // NewSockStatCollector returns a new Collector exposing socket stats.
-func NewSockStatCollector(logger *slog.Logger) (Collector, error) {
-	return &sockStatCollector{logger}, nil
+func NewSockStatCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	return &sockStatCollector{
+		config: config,
+		logger: logger,
+	}, nil
 }
 
 func (c *sockStatCollector) Update(ch chan<- prometheus.Metric) error {
-	fs, err := procfs.NewFS(*procPath)
+	fs, err := procfs.NewFS(*c.config.Path.ProcPath)
 	if err != nil {
 		return fmt.Errorf("failed to open procfs: %w", err)
 	}

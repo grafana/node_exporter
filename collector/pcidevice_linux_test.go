@@ -23,14 +23,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
 func TestPCICollectorWithNameResolution(t *testing.T) {
 	// Test the PCI collector with name resolution enabled and compare against expected output
-	if _, err := kingpin.CommandLine.Parse([]string{
+	if _, err := parseTestFlags([]string{
 		"--path.sysfs", "fixtures/sys",
 		"--path.procfs", "fixtures/proc",
 		"--path.rootfs", "fixtures",
@@ -43,7 +42,7 @@ func TestPCICollectorWithNameResolution(t *testing.T) {
 	}
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	c, err := NewPcideviceCollector(logger)
+	c, err := NewPcideviceCollector(testConfig, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -24,6 +24,7 @@ import (
 )
 
 type zfsCollector struct {
+	config                       *NodeCollectorConfig
 	abdstatsLinearCount          *prometheus.Desc
 	abdstatsLinearDataSize       *prometheus.Desc
 	abdstatsScatterChunkWaste    *prometheus.Desc
@@ -60,8 +61,9 @@ const (
 	zfsCollectorSubsystem = "zfs"
 )
 
-func NewZFSCollector(logger *slog.Logger) (Collector, error) {
+func NewZFSCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &zfsCollector{
+		config: config,
 		abdstatsLinearCount: prometheus.NewDesc(
 			prometheus.BuildFQName(namespace, zfsCollectorSubsystem, "abdstats_linear_count_total"),
 			"ZFS ARC buffer data linear count", nil, nil,

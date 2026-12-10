@@ -35,15 +35,15 @@ func init() {
 }
 
 // NewCPUFreqCollector returns a new Collector exposing kernel/system statistics.
-func NewCPUFreqCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := sysfs.NewFS(*sysPath)
+func NewCPUFreqCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := sysfs.NewFS(*config.Path.SysPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open sysfs: %w", err)
 	}
 
 	return &cpuFreqCollector{
 		fs:     fs,
-		descs:  newCPUFreqDescs(),
+		descs:  newCPUFreqDescs(config),
 		logger: logger,
 	}, nil
 }

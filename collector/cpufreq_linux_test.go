@@ -39,7 +39,7 @@ func (c testCPUFreqCollector) Describe(ch chan<- *prometheus.Desc) {
 }
 
 func newTestCPUFreqCollector(logger *slog.Logger) (prometheus.Collector, error) {
-	mc, err := NewCPUFreqCollector(logger)
+	mc, err := NewCPUFreqCollector(testConfig, logger)
 	if err != nil {
 		return testCPUFreqCollector{}, err
 	}
@@ -77,7 +77,7 @@ node_%[1]s_scaling_governor{cpu="3",governor="powersave"} 1
 `
 
 func TestCPUFreqMetrics(t *testing.T) {
-	*sysPath = "fixtures/sys"
+	*testConfig.Path.SysPath = "fixtures/sys"
 
 	for _, tc := range []struct {
 		name          string
@@ -88,8 +88,8 @@ func TestCPUFreqMetrics(t *testing.T) {
 		{name: "cpufreq prefix", cpufreqPrefix: true, subsystem: "cpufreq"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			*useCPUFreqPrefix = tc.cpufreqPrefix
-			defer func() { *useCPUFreqPrefix = false }()
+			*testConfig.CPUFreq.EnableCPUFreqPrefix = tc.cpufreqPrefix
+			defer func() { *testConfig.CPUFreq.EnableCPUFreqPrefix = false }()
 
 			logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 			collector, err := newTestCPUFreqCollector(logger)

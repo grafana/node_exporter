@@ -46,8 +46,8 @@ func init() {
 }
 
 // NewNfsCollector returns a new Collector exposing NFS statistics.
-func NewNfsCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := nfs.NewFS(*procPath)
+func NewNfsCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := nfs.NewFS(*config.Path.ProcPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open procfs: %w", err)
 	}

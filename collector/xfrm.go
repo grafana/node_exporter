@@ -33,8 +33,8 @@ func init() {
 }
 
 // NewXfrmCollector returns a new Collector exposing XFRM stats.
-func NewXfrmCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := procfs.NewFS(*procPath)
+func NewXfrmCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := procfs.NewFS(*config.Path.ProcPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open procfs: %w", err)
 	}

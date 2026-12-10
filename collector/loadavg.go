@@ -23,6 +23,7 @@ import (
 )
 
 type loadavgCollector struct {
+	config *NodeCollectorConfig
 	metric []typedDesc
 	logger *slog.Logger
 }
@@ -32,8 +33,9 @@ func init() {
 }
 
 // NewLoadavgCollector returns a new Collector exposing load average stats.
-func NewLoadavgCollector(logger *slog.Logger) (Collector, error) {
+func NewLoadavgCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &loadavgCollector{
+		config: config,
 		metric: []typedDesc{
 			{prometheus.NewDesc(namespace+"_load1", "1m load average.", nil, nil), prometheus.GaugeValue},
 			{prometheus.NewDesc(namespace+"_load5", "5m load average.", nil, nil), prometheus.GaugeValue},
@@ -44,7 +46,7 @@ func NewLoadavgCollector(logger *slog.Logger) (Collector, error) {
 }
 
 func (c *loadavgCollector) Update(ch chan<- prometheus.Metric) error {
-	loads, err := getLoad()
+	loads, err := getLoad(c.config)
 	if err != nil {
 		return fmt.Errorf("couldn't get load: %w", err)
 	}

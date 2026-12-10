@@ -30,6 +30,7 @@ import (
 )
 
 type processCollector struct {
+	config       *NodeCollectorConfig
 	fs           procfs.FS
 	threadAlloc  *prometheus.Desc
 	threadLimit  *prometheus.Desc
@@ -45,14 +46,15 @@ func init() {
 }
 
 // NewProcessStatCollector returns a new Collector exposing process data read from the proc filesystem.
-func NewProcessStatCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := procfs.NewFS(*procPath)
+func NewProcessStatCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := procfs.NewFS(*config.Path.ProcPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open procfs: %w", err)
 	}
 	subsystem := "processes"
 	return &processCollector{
-		fs: fs,
+		config: config,
+		fs:     fs,
 		threadAlloc: prometheus.NewDesc(
 			prometheus.BuildFQName(namespace, subsystem, "threads"),
 			"Allocated threads in system",
@@ -90,7 +92,7 @@ func (c *processCollector) Update(ch chan<- prometheus.Metric) error {
 	}
 
 	ch <- prometheus.MustNewConstMetric(c.threadAlloc, prometheus.GaugeValue, float64(threads))
-	maxThreads, err := readUintFromFile(procFilePath("sys/kernel/threads-max"))
+	maxThreads, err := readUintFromFile(c.config.Path.procFilePath("sys/kernel/threads-max"))
 	if err != nil {
 		return fmt.Errorf("unable to retrieve limit number of threads: %w", err)
 	}
@@ -104,7 +106,7 @@ func (c *processCollector) Update(ch chan<- prometheus.Metric) error {
 		ch <- prometheus.MustNewConstMetric(c.threadsState, prometheus.GaugeValue, float64(threadStates[state]), state)
 	}
 
-	pidM, err := readUintFromFile(procFilePath("sys/kernel/pid_max"))
+	pidM, err := readUintFromFile(c.config.Path.procFilePath("sys/kernel/pid_max"))
 	if err != nil {
 		return fmt.Errorf("unable to retrieve limit number of maximum pids allowed: %w", err)
 	}
@@ -147,7 +149,7 @@ func (c *processCollector) getAllocatedThreads() (int, map[string]int32, int, ma
 }
 
 func (c *processCollector) getThreadStates(pid int, pidStat procfs.ProcStat, threadStates map[string]int32) error {
-	fs, err := procfs.NewFS(procFilePath(path.Join(strconv.Itoa(pid), "task")))
+	fs, err := procfs.NewFS(c.config.Path.procFilePath(path.Join(strconv.Itoa(pid), "task")))
 	if err != nil {
 		if c.isIgnoredError(err) {
 			c.logger.Debug("file not found when retrieving tasks for pid", "pid", pid, "err", err)

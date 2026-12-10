@@ -25,6 +25,7 @@ import (
 )
 
 type lnstatCollector struct {
+	config *NodeCollectorConfig
 	logger *slog.Logger
 }
 
@@ -32,8 +33,11 @@ func init() {
 	registerCollector("lnstat", defaultDisabled, NewLnstatCollector)
 }
 
-func NewLnstatCollector(logger *slog.Logger) (Collector, error) {
-	return &lnstatCollector{logger}, nil
+func NewLnstatCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	return &lnstatCollector{
+		config: config,
+		logger: logger,
+	}, nil
 }
 
 func (c *lnstatCollector) Update(ch chan<- prometheus.Metric) error {
@@ -41,7 +45,7 @@ func (c *lnstatCollector) Update(ch chan<- prometheus.Metric) error {
 		subsystem = "lnstat"
 	)
 
-	fs, err := procfs.NewFS(*procPath)
+	fs, err := procfs.NewFS(*c.config.Path.ProcPath)
 	if err != nil {
 		return fmt.Errorf("failed to open procfs: %w", err)
 	}

@@ -44,7 +44,7 @@ func canTestPerf(t *testing.T) {
 
 func TestPerfCollector(t *testing.T) {
 	canTestPerf(t)
-	collector, err := NewPerfCollector(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	collector, err := NewPerfCollector(testConfig, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,8 +96,8 @@ func TestPerfCollectorStride(t *testing.T) {
 					t.Skipf("Skipping test because runtime.NumCPU < %d", cpu)
 				}
 			}
-			perfCPUsFlag = &test.flag
-			collector, err := NewPerfCollector(slog.New(slog.NewTextHandler(io.Discard, nil)))
+			testConfig.Perf.CPUs = &test.flag
+			collector, err := NewPerfCollector(testConfig, slog.New(slog.NewTextHandler(io.Discard, nil)))
 			if err != nil {
 				t.Fatal(err)
 			}

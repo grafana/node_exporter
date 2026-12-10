@@ -81,6 +81,7 @@ func getCPUTimes() ([]cputime, error) {
 }
 
 type statCollector struct {
+	config *NodeCollectorConfig
 	cpu    typedDesc
 	temp   typedDesc
 	logger *slog.Logger
@@ -91,9 +92,10 @@ func init() {
 }
 
 // NewStatCollector returns a new Collector exposing CPU stats.
-func NewStatCollector(logger *slog.Logger) (Collector, error) {
+func NewStatCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &statCollector{
-		cpu: typedDesc{nodeCPUSecondsDesc, prometheus.CounterValue},
+		config: config,
+		cpu:    typedDesc{nodeCPUSecondsDesc, prometheus.CounterValue},
 		temp: typedDesc{prometheus.NewDesc(
 			prometheus.BuildFQName(namespace, cpuCollectorSubsystem, "temperature_celsius"),
 			"CPU temperature",

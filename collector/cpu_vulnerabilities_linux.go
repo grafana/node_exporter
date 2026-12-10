@@ -32,18 +32,22 @@ var vulnerabilityDesc = prometheus.NewDesc(
 	nil,
 )
 
-type cpuVulnerabilitiesCollector struct{}
+type cpuVulnerabilitiesCollector struct {
+	config *NodeCollectorConfig
+}
 
 func init() {
 	registerCollector(cpuVulnerabilitiesCollectorSubsystem, defaultDisabled, NewVulnerabilitySysfsCollector)
 }
 
-func NewVulnerabilitySysfsCollector(_ *slog.Logger) (Collector, error) {
-	return &cpuVulnerabilitiesCollector{}, nil
+func NewVulnerabilitySysfsCollector(config *NodeCollectorConfig, _ *slog.Logger) (Collector, error) {
+	return &cpuVulnerabilitiesCollector{
+		config: config,
+	}, nil
 }
 
 func (v *cpuVulnerabilitiesCollector) Update(ch chan<- prometheus.Metric) error {
-	fs, err := sysfs.NewFS(*sysPath)
+	fs, err := sysfs.NewFS(*v.config.Path.SysPath)
 	if err != nil {
 		return fmt.Errorf("failed to open sysfs: %w", err)
 	}

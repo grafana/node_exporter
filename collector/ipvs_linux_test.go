@@ -26,7 +26,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -110,10 +109,10 @@ func TestIPVSCollector(t *testing.T) {
 			if test.labels != "<none>" {
 				args = append(args, "--collector.ipvs.backend-labels="+test.labels)
 			}
-			if _, err := kingpin.CommandLine.Parse(args); err != nil {
+			if _, err := parseTestFlags(args); err != nil {
 				t.Fatal(err)
 			}
-			collector, err := newIPVSCollector(slog.New(slog.NewTextHandler(io.Discard, nil)))
+			collector, err := newIPVSCollector(testConfig, slog.New(slog.NewTextHandler(io.Discard, nil)))
 			if err != nil {
 				if test.err == nil {
 					t.Fatal(err)
@@ -178,10 +177,10 @@ func TestIPVSCollectorResponse(t *testing.T) {
 			if test.labels != "<none>" {
 				args = append(args, "--collector.ipvs.backend-labels="+test.labels)
 			}
-			if _, err := kingpin.CommandLine.Parse(args); err != nil {
+			if _, err := parseTestFlags(args); err != nil {
 				t.Fatal(err)
 			}
-			collector, err := NewIPVSCollector(slog.New(slog.NewTextHandler(io.Discard, nil)))
+			collector, err := NewIPVSCollector(testConfig, slog.New(slog.NewTextHandler(io.Discard, nil)))
 			if err != nil {
 				t.Fatal(err)
 			}

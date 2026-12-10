@@ -21,17 +21,12 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs/sysfs"
 )
 
-var (
-	nvmeNamespaceUsage    = kingpin.Flag("collector.nvme.namespace-usage", "Expose namespace used bytes (reads nuse, which makes the kernel query the controller).").Default("true").Bool()
-	nvmeNamespaceCapacity = kingpin.Flag("collector.nvme.namespace-capacity", "Export namespace size (nsze) with the incorrect metric name nvme_namespace_capacity_bytes").Default("true").Bool()
-)
-
 type nvmeCollector struct {
+	config *NodeCollectorConfig
 	fs     sysfs.FS
 	logger *slog.Logger
 }
@@ -79,15 +74,16 @@ var (
 )
 
 // NewNVMeCollector returns a new Collector exposing NVMe stats.
-func NewNVMeCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := sysfs.NewFS(*sysPath)
+func NewNVMeCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := sysfs.NewFS(*config.Path.SysPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open sysfs: %w", err)
 	}
-	if *nvmeNamespaceCapacity {
+	if valueOr(config.NVMe.NamespaceCapacity, true) {
 		logger.Warn("The metric nvme_namespace_capacity_bytes is deprecated, and is planned to be removed in the next major version release. Please use nvme_namespace_size_bytes instead.")
 	}
 	return &nvmeCollector{
+		config: config,
 		fs:     fs,
 		logger: logger,
 	}, nil
@@ -129,7 +125,7 @@ func (c *nvmeCollector) Update(ch chan<- prometheus.Metric) error {
 				namespace.ANAState,
 			)
 
-			if *nvmeNamespaceCapacity {
+			if valueOr(c.config.NVMe.NamespaceCapacity, true) {
 				// Namespace size in bytes
 				ch <- prometheus.MustNewConstMetric(
 					nvmeNamespaceCapacityBytes,
@@ -150,7 +146,7 @@ func (c *nvmeCollector) Update(ch chan<- prometheus.Metric) error {
 			)
 
 			// Namespace used space in bytes
-			if *nvmeNamespaceUsage {
+			if valueOr(c.config.NVMe.NamespaceUsage, true) {
 				usedBlocks, err := namespace.UsedBlocks()
 				if err != nil {
 					// The kernel queries the controller on read, so this can

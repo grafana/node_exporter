@@ -34,7 +34,7 @@ func init() {
 }
 
 // NewSelinuxCollector returns a new Collector exposing SELinux statistics.
-func NewSelinuxCollector(logger *slog.Logger) (Collector, error) {
+func NewSelinuxCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	const subsystem = "selinux"
 
 	return &selinuxCollector{

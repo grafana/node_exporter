@@ -23,6 +23,7 @@ import (
 )
 
 type timeCollector struct {
+	config                *NodeCollectorConfig
 	now                   typedDesc
 	zone                  typedDesc
 	clocksourcesAvailable typedDesc
@@ -36,9 +37,10 @@ func init() {
 
 // NewTimeCollector returns a new Collector exposing the current system time in
 // seconds since epoch.
-func NewTimeCollector(logger *slog.Logger) (Collector, error) {
+func NewTimeCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	const subsystem = "time"
 	return &timeCollector{
+		config: config,
 		now: typedDesc{prometheus.NewDesc(
 			prometheus.BuildFQName(namespace, subsystem, "seconds"),
 			"System time in seconds since epoch (1970).",

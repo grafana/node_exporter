@@ -34,8 +34,8 @@ func init() {
 }
 
 // NewXFSCollector returns a new Collector exposing XFS statistics.
-func NewXFSCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := xfs.NewFS(*procPath, *sysPath)
+func NewXFSCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := xfs.NewFS(*config.Path.ProcPath, *config.Path.SysPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open sysfs: %w", err)
 	}

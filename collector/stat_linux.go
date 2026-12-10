@@ -19,17 +19,15 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs"
 )
 
 type statCollector struct {
+	config *NodeCollectorConfig
 	fs     procfs.FS
 	logger *slog.Logger
 }
-
-var statSoftirqFlag = kingpin.Flag("collector.stat.softirq", "Export softirq calls per vector").Default("false").Bool()
 
 func init() {
 	registerCollector("stat", defaultEnabled, NewStatCollector)
@@ -74,12 +72,13 @@ var (
 )
 
 // NewStatCollector returns a new Collector exposing kernel/system statistics.
-func NewStatCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := procfs.NewFS(*procPath)
+func NewStatCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := procfs.NewFS(*config.Path.ProcPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open procfs: %w", err)
 	}
 	return &statCollector{
+		config: config,
 		fs:     fs,
 		logger: logger,
 	}, nil
@@ -101,7 +100,7 @@ func (c *statCollector) Update(ch chan<- prometheus.Metric) error {
 	ch <- prometheus.MustNewConstMetric(statProcsRunning, prometheus.GaugeValue, float64(stats.ProcessesRunning))
 	ch <- prometheus.MustNewConstMetric(statProcsBlocked, prometheus.GaugeValue, float64(stats.ProcessesBlocked))
 
-	if *statSoftirqFlag {
+	if *c.config.Stat.Softirq {
 		si := stats.SoftIRQ
 
 		for _, vec := range []struct {

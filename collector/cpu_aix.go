@@ -53,6 +53,7 @@ var (
 )
 
 type cpuCollector struct {
+	config           *NodeCollectorConfig
 	cpu              typedDesc
 	cpuPhysical      typedDesc
 	cpuRunQueue      typedDesc
@@ -76,7 +77,7 @@ func tickPerSecond() (float64, error) {
 	return float64(ticks), nil
 }
 
-func NewCpuCollector(logger *slog.Logger) (Collector, error) {
+func NewCpuCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	ticks, err := tickPerSecond()
 	if err != nil {
 		return nil, err
@@ -88,6 +89,7 @@ func NewCpuCollector(logger *slog.Logger) (Collector, error) {
 	}
 
 	return &cpuCollector{
+		config:             config,
 		cpu:                typedDesc{nodeCPUSecondsDesc, prometheus.CounterValue},
 		cpuPhysical:        typedDesc{nodeCPUPhysicalSecondsDesc, prometheus.CounterValue},
 		cpuRunQueue:        typedDesc{nodeCPUSRunQueueDesc, prometheus.GaugeValue},

@@ -39,7 +39,7 @@ func init() {
 	registerCollector("netinterface", defaultEnabled, NewNetinterfaceCollector)
 }
 
-func NewNetinterfaceCollector(logger *slog.Logger) (Collector, error) {
+func NewNetinterfaceCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	labels := []string{"interface"}
 	return &netinterfaceCollector{
 		logger: logger,

@@ -74,6 +74,7 @@ func newDRBDStringPairMetric(name, desc, valueOK string) drbdStringPairMetric {
 }
 
 type drbdCollector struct {
+	config     *NodeCollectorConfig
 	numerical  map[string]drbdNumericalMetric
 	stringPair map[string]drbdStringPairMetric
 	connected  *prometheus.Desc
@@ -84,8 +85,9 @@ func init() {
 	registerCollector("drbd", defaultDisabled, newDRBDCollector)
 }
 
-func newDRBDCollector(logger *slog.Logger) (Collector, error) {
+func newDRBDCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &drbdCollector{
+		config: config,
 		numerical: map[string]drbdNumericalMetric{
 			"ns": newDRBDNumericalMetric(
 				"network_sent_bytes_total",
@@ -185,7 +187,7 @@ func newDRBDCollector(logger *slog.Logger) (Collector, error) {
 }
 
 func (c *drbdCollector) Update(ch chan<- prometheus.Metric) error {
-	statsFile := procFilePath("drbd")
+	statsFile := c.config.Path.procFilePath("drbd")
 	file, err := os.Open(statsFile)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {

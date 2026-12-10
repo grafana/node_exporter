@@ -31,7 +31,7 @@ func init() {
 }
 
 // newBootTimeCollector returns a new Collector exposing system boot time on BSD systems.
-func newBootTimeCollector(logger *slog.Logger) (Collector, error) {
+func newBootTimeCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &bootTimeCollector{
 		logger: logger,
 	}, nil

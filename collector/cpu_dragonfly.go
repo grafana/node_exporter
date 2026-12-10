@@ -76,6 +76,7 @@ import "C"
 const maxCPUTimesLen = C.MAXCPU * C.CPUSTATES
 
 type statCollector struct {
+	config *NodeCollectorConfig
 	cpu    *prometheus.Desc
 	logger *slog.Logger
 }
@@ -85,8 +86,9 @@ func init() {
 }
 
 // NewStatCollector returns a new Collector exposing CPU stats.
-func NewStatCollector(logger *slog.Logger) (Collector, error) {
+func NewStatCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &statCollector{
+		config: config,
 		cpu:    nodeCPUSecondsDesc,
 		logger: logger,
 	}, nil
