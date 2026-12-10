@@ -54,7 +54,7 @@ type meminfoCollector struct {
 }
 
 // NewMeminfoCollector returns a new Collector exposing memory stats.
-func NewMeminfoCollector(logger *slog.Logger) (Collector, error) {
+func NewMeminfoCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &meminfoCollector{
 		logger: logger,
 	}, nil

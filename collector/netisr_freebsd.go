@@ -35,7 +35,7 @@ func init() {
 	registerCollector("netisr", defaultEnabled, NewNetisrCollector)
 }
 
-func NewNetisrCollector(logger *slog.Logger) (Collector, error) {
+func NewNetisrCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &netisrCollector{
 		sysctls: []bsdSysctl{
 			{

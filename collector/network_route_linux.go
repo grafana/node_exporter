@@ -37,7 +37,7 @@ func init() {
 }
 
 // NewNetworkRouteCollector returns a new Collector exposing systemd statistics.
-func NewNetworkRouteCollector(logger *slog.Logger) (Collector, error) {
+func NewNetworkRouteCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	const subsystem = "network"
 
 	routeInfoDesc := prometheus.NewDesc(

@@ -42,7 +42,7 @@ func init() {
 	registerCollector("partition", defaultEnabled, NewPartitionCollector)
 }
 
-func NewPartitionCollector(logger *slog.Logger) (Collector, error) {
+func NewPartitionCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &partitionCollector{
 		logger: logger,
 		entitledCapacity: prometheus.NewDesc(

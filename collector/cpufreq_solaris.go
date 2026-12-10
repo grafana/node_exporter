@@ -36,9 +36,9 @@ func init() {
 	registerCollector("cpufreq", defaultEnabled, NewCpuFreqCollector)
 }
 
-func NewCpuFreqCollector(logger *slog.Logger) (Collector, error) {
+func NewCpuFreqCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &cpuFreqCollector{
-		descs:  newCPUFreqDescs(),
+		descs:  newCPUFreqDescs(config),
 		logger: logger,
 	}, nil
 }

@@ -31,7 +31,7 @@ func init() {
 }
 
 // NewExecCollector returns a new Collector exposing system execution statistics.
-func NewExecCollector(logger *slog.Logger) (Collector, error) {
+func NewExecCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	// From sys/vm/vm_meter.c:
 	// All are of type CTLTYPE_UINT.
 	//

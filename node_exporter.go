@@ -32,6 +32,7 @@ import (
 	"github.com/prometheus/exporter-toolkit/bootstrap"
 
 	"github.com/prometheus/node_exporter/collector"
+	"github.com/prometheus/node_exporter/kingpinconfig"
 )
 
 // handler wraps an unfiltered http.Handler but uses a filtered handler,
@@ -46,14 +47,16 @@ type handler struct {
 	exporterMetricsRegistry *prometheus.Registry
 	includeExporterMetrics  bool
 	maxRequests             int
+	collectorConfig         *collector.NodeCollectorConfig
 	logger                  *slog.Logger
 }
 
-func newHandler(includeExporterMetrics bool, maxRequests int, logger *slog.Logger) *handler {
+func newHandler(includeExporterMetrics bool, maxRequests int, collectorConfig *collector.NodeCollectorConfig, logger *slog.Logger) *handler {
 	h := &handler{
 		exporterMetricsRegistry: prometheus.NewRegistry(),
 		includeExporterMetrics:  includeExporterMetrics,
 		maxRequests:             maxRequests,
+		collectorConfig:         collectorConfig,
 		logger:                  logger,
 	}
 	if h.includeExporterMetrics {
@@ -120,7 +123,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // (in which case it will log all the collectors enabled via command-line
 // flags).
 func (h *handler) innerHandler(filters ...string) (http.Handler, error) {
-	nc, err := collector.NewNodeCollector(h.logger, filters...)
+	nc, err := collector.NewNodeCollector(h.collectorConfig, h.logger, filters...)
 	if err != nil {
 		return nil, fmt.Errorf("couldn't create collector: %s", err)
 	}
@@ -183,6 +186,7 @@ func main() {
 		maxProcs = kingpin.Flag(
 			"runtime.gomaxprocs", "The target number of CPUs Go will run on (GOMAXPROCS)",
 		).Envar("GOMAXPROCS").Default("1").Int()
+		collectorConfig = kingpinconfig.AddFlags(kingpin.CommandLine)
 	)
 
 	kingpin.CommandLine.UsageWriter(os.Stdout)
@@ -201,7 +205,9 @@ func main() {
 			runtime.GOMAXPROCS(*maxProcs)
 			b.Logger.Debug("Go MAXPROCS", "procs", runtime.GOMAXPROCS(0))
 			b.Handle("/debug/pprof/", http.DefaultServeMux)
-			return newHandler(!b.DisableExporterMetrics, b.MaxRequests, b.Logger), nil
+			collectorConfig.Collectors = collector.GetFlagDefaults()
+			collectorConfig.AllowCachingOfCollectors = true
+			return newHandler(!b.DisableExporterMetrics, b.MaxRequests, collectorConfig, b.Logger), nil
 		},
 	})
 

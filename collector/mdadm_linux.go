@@ -28,6 +28,7 @@ import (
 )
 
 type mdadmCollector struct {
+	config *NodeCollectorConfig
 	logger *slog.Logger
 }
 
@@ -36,8 +37,11 @@ func init() {
 }
 
 // NewMdadmCollector returns a new Collector exposing raid statistics.
-func NewMdadmCollector(logger *slog.Logger) (Collector, error) {
-	return &mdadmCollector{logger}, nil
+func NewMdadmCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	return &mdadmCollector{
+		config: config,
+		logger: logger,
+	}, nil
 }
 
 var (
@@ -116,7 +120,7 @@ var (
 )
 
 func (c *mdadmCollector) Update(ch chan<- prometheus.Metric) error {
-	procFS, err := procfs.NewFS(*procPath)
+	procFS, err := procfs.NewFS(*c.config.Path.ProcPath)
 	if err != nil {
 		return fmt.Errorf("failed to open procfs: %w", err)
 	}
@@ -124,7 +128,7 @@ func (c *mdadmCollector) Update(ch chan<- prometheus.Metric) error {
 	mdStats, err := procFS.MDStat()
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			c.logger.Debug("Not collecting mdstat, file does not exist", "file", *procPath)
+			c.logger.Debug("Not collecting mdstat, file does not exist", "file", *c.config.Path.ProcPath)
 			return ErrNoData
 		}
 
@@ -214,14 +218,14 @@ func (c *mdadmCollector) Update(ch chan<- prometheus.Metric) error {
 		)
 	}
 
-	sysFS, err := sysfs.NewFS(*sysPath)
+	sysFS, err := sysfs.NewFS(*c.config.Path.SysPath)
 	if err != nil {
 		return fmt.Errorf("failed to open sysfs: %w", err)
 	}
 	mdraids, err := sysFS.Mdraids()
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			c.logger.Debug("Not collecting mdraids, file does not exist", "file", *sysPath)
+			c.logger.Debug("Not collecting mdraids, file does not exist", "file", *c.config.Path.SysPath)
 			return ErrNoData
 		}
 

@@ -88,14 +88,14 @@ func init() {
 
 // NewDiskstatsCollector returns a new Collector exposing disk device stats.
 // Docs from https://www.kernel.org/doc/Documentation/iostats.txt
-func NewDiskstatsCollector(logger *slog.Logger) (Collector, error) {
+func NewDiskstatsCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	diskLabelNames := []string{"device"}
-	fs, err := blockdevice.NewFS(*procPath, *sysPath)
+	fs, err := blockdevice.NewFS(*config.Path.ProcPath, *config.Path.SysPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open sysfs: %w", err)
 	}
 
-	deviceFilter, err := newDiskstatsDeviceFilter(logger)
+	deviceFilter, err := newDiskstatsDeviceFilter(config.DiskstatsDeviceFilter, logger)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse device filter flags: %w", err)
 	}
@@ -261,10 +261,12 @@ func NewDiskstatsCollector(logger *slog.Logger) (Collector, error) {
 	}
 
 	// Only enable getting device properties from udev if the directory is readable.
-	if stat, err := os.Stat(*udevDataPath); err != nil || !stat.IsDir() {
-		logger.Error("Failed to open directory, disabling udev device properties", "path", *udevDataPath)
+	if stat, err := os.Stat(*config.Path.UdevDataPath); err != nil || !stat.IsDir() {
+		logger.Error("Failed to open directory, disabling udev device properties", "path", *config.Path.UdevDataPath)
 	} else {
-		collector.getUdevDeviceProperties = getUdevDeviceProperties
+		collector.getUdevDeviceProperties = func(major, minor uint32) (udevInfo, error) {
+			return getUdevDeviceProperties(config, major, minor)
+		}
 	}
 
 	return &collector, nil
@@ -425,8 +427,8 @@ func (c *diskstatsCollector) updateDeviceMapperBackingDevices(ch chan<- promethe
 	}
 }
 
-func getUdevDeviceProperties(major, minor uint32) (udevInfo, error) {
-	filename := udevDataFilePath(fmt.Sprintf("b%d:%d", major, minor))
+func getUdevDeviceProperties(config *NodeCollectorConfig, major, minor uint32) (udevInfo, error) {
+	filename := config.Path.udevDataFilePath(fmt.Sprintf("b%d:%d", major, minor))
 
 	data, err := os.Open(filename)
 	if err != nil {

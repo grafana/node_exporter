@@ -18,11 +18,11 @@ package collector
 import (
 	"log/slog"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
 type interruptsCollector struct {
+	config       *NodeCollectorConfig
 	desc         typedDesc
 	logger       *slog.Logger
 	nameFilter   deviceFilter
@@ -33,22 +33,17 @@ func init() {
 	registerCollector("interrupts", defaultDisabled, NewInterruptsCollector)
 }
 
-var (
-	interruptsInclude      = kingpin.Flag("collector.interrupts.name-include", "Regexp of interrupts name to include (mutually exclusive to --collector.interrupts.name-exclude).").String()
-	interruptsExclude      = kingpin.Flag("collector.interrupts.name-exclude", "Regexp of interrupts name to exclude (mutually exclusive to --collector.interrupts.name-include).").String()
-	interruptsIncludeZeros = kingpin.Flag("collector.interrupts.include-zeros", "Include interrupts that have a zero value").Default("true").Bool()
-)
-
 // NewInterruptsCollector returns a new Collector exposing interrupts stats.
-func NewInterruptsCollector(logger *slog.Logger) (Collector, error) {
+func NewInterruptsCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &interruptsCollector{
+		config: config,
 		desc: typedDesc{prometheus.NewDesc(
 			namespace+"_interrupts_total",
 			"Interrupt details.",
 			interruptLabelNames, nil,
 		), prometheus.CounterValue},
 		logger:       logger,
-		nameFilter:   newDeviceFilter(*interruptsExclude, *interruptsInclude),
-		includeZeros: *interruptsIncludeZeros,
+		nameFilter:   newDeviceFilter(valueOr(config.Interrupts.NameExclude, ""), valueOr(config.Interrupts.NameInclude, "")),
+		includeZeros: valueOr(config.Interrupts.IncludeZeros, true),
 	}, nil
 }

@@ -22,10 +22,10 @@ import (
 )
 
 func TestSwap(t *testing.T) {
-	*procPath = "fixtures/proc"
+	*testConfig.Path.ProcPath = "fixtures/proc"
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
-	collector, err := NewSwapCollector(logger)
+	collector, err := NewSwapCollector(testConfig, logger)
 	if err != nil {
 		panic(err)
 	}

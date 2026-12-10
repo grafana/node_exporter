@@ -94,6 +94,7 @@ var (
 )
 
 type ksmdCollector struct {
+	config *NodeCollectorConfig
 	logger *slog.Logger
 }
 
@@ -102,14 +103,15 @@ func init() {
 }
 
 // NewKsmdCollector returns a new Collector exposing kernel/system statistics.
-func NewKsmdCollector(logger *slog.Logger) (Collector, error) {
-	return &ksmdCollector{logger: logger}, nil
+func NewKsmdCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	return &ksmdCollector{
+		config: config, logger: logger}, nil
 }
 
 // Update implements Collector and exposes kernel and system statistics.
 func (c *ksmdCollector) Update(ch chan<- prometheus.Metric) error {
 	for _, n := range ksmdFiles {
-		path := sysFilePath(filepath.Join("kernel/mm/ksm", n))
+		path := c.config.Path.sysFilePath(filepath.Join("kernel/mm/ksm", n))
 
 		var v float64
 		var err error

@@ -52,7 +52,7 @@ func init() {
 }
 
 // NewUnameCollector returns new unameCollector.
-func NewUnameCollector(logger *slog.Logger) (Collector, error) {
+func NewUnameCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &unameCollector{logger}, nil
 }
 

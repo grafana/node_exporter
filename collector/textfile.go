@@ -25,7 +25,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/expfmt"
@@ -33,8 +32,7 @@ import (
 )
 
 var (
-	textFileDirectories = kingpin.Flag("collector.textfile.directory", "Directory to read text files with metrics from, supports glob matching. (repeatable)").Default("").Strings()
-	mtimeDesc           = prometheus.NewDesc(
+	mtimeDesc = prometheus.NewDesc(
 		"node_textfile_mtime_seconds",
 		"Unixtime mtime of textfiles successfully read.",
 		[]string{"file"},
@@ -55,9 +53,13 @@ func init() {
 
 // NewTextFileCollector returns a new Collector exposing metrics read from files
 // in the given textfile directory.
-func NewTextFileCollector(logger *slog.Logger) (Collector, error) {
+func NewTextFileCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	paths := append([]string{}, valueOr(config.TextFile.Directories, nil)...)
+	if dir := valueOr(config.TextFile.Directory, ""); dir != "" {
+		paths = append(paths, dir)
+	}
 	c := &textFileCollector{
-		paths:  *textFileDirectories,
+		paths:  paths,
 		logger: logger,
 	}
 	return c, nil

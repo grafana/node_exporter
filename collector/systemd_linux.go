@@ -27,7 +27,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/coreos/go-systemd/v22/dbus"
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -40,27 +39,11 @@ const (
 )
 
 var (
-	systemdUnitIncludeSet bool
-	systemdUnitInclude    = kingpin.Flag("collector.systemd.unit-include", "Regexp of systemd units to include. Units must both match include and not match exclude to be included.").Default(".+").PreAction(func(_ *kingpin.ParseContext) error {
-		systemdUnitIncludeSet = true
-		return nil
-	}).String()
-	oldSystemdUnitInclude = kingpin.Flag("collector.systemd.unit-whitelist", "DEPRECATED: Use --collector.systemd.unit-include").Hidden().String()
-	systemdUnitExcludeSet bool
-	systemdUnitExclude    = kingpin.Flag("collector.systemd.unit-exclude", "Regexp of systemd units to exclude. Units must both match include and not match exclude to be included.").Default(".+\\.(automount|device|mount|scope|slice)").PreAction(func(_ *kingpin.ParseContext) error {
-		systemdUnitExcludeSet = true
-		return nil
-	}).String()
-	oldSystemdUnitExclude  = kingpin.Flag("collector.systemd.unit-blacklist", "DEPRECATED: Use collector.systemd.unit-exclude").Hidden().String()
-	systemdPrivate         = kingpin.Flag("collector.systemd.private", "Establish a private, direct connection to systemd without dbus (Strongly discouraged since it requires root. For testing purposes only).").Hidden().Bool()
-	enableTaskMetrics      = kingpin.Flag("collector.systemd.enable-task-metrics", "Enables service unit tasks metrics unit_tasks_current and unit_tasks_max").Bool()
-	enableRestartsMetrics  = kingpin.Flag("collector.systemd.enable-restarts-metrics", "Enables service unit metric service_restart_total").Bool()
-	enableStartTimeMetrics = kingpin.Flag("collector.systemd.enable-start-time-metrics", "Enables service unit metric unit_start_time_seconds").Bool()
-
 	systemdVersionRE = regexp.MustCompile(`[0-9]{3,}(\.[0-9]+)?`)
 )
 
 type systemdCollector struct {
+	config                        *NodeCollectorConfig
 	unitDesc                      *prometheus.Desc
 	unitStartTimeDesc             *prometheus.Desc
 	unitTasksCurrentDesc          *prometheus.Desc
@@ -87,7 +70,7 @@ func init() {
 }
 
 // NewSystemdCollector returns a new Collector exposing systemd statistics.
-func NewSystemdCollector(logger *slog.Logger) (Collector, error) {
+func NewSystemdCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	const subsystem = "systemd"
 
 	unitDesc := prometheus.NewDesc(
@@ -136,28 +119,29 @@ func NewSystemdCollector(logger *slog.Logger) (Collector, error) {
 		prometheus.BuildFQName(namespace, subsystem, "virtualization_info"),
 		"Detected virtualization technology", []string{"virtualization_type"}, nil)
 
-	if *oldSystemdUnitExclude != "" {
-		if !systemdUnitExcludeSet {
+	if *config.Systemd.OldUnitExclude != "" {
+		if !config.Systemd.UnitExcludeSet {
 			logger.Warn("--collector.systemd.unit-blacklist is DEPRECATED and will be removed in 2.0.0, use --collector.systemd.unit-exclude")
-			*systemdUnitExclude = *oldSystemdUnitExclude
+			*config.Systemd.UnitExclude = *config.Systemd.OldUnitExclude
 		} else {
 			return nil, errors.New("--collector.systemd.unit-blacklist and --collector.systemd.unit-exclude are mutually exclusive")
 		}
 	}
-	if *oldSystemdUnitInclude != "" {
-		if !systemdUnitIncludeSet {
+	if *config.Systemd.OldUnitInclude != "" {
+		if !config.Systemd.UnitIncludeSet {
 			logger.Warn("--collector.systemd.unit-whitelist is DEPRECATED and will be removed in 2.0.0, use --collector.systemd.unit-include")
-			*systemdUnitInclude = *oldSystemdUnitInclude
+			*config.Systemd.UnitInclude = *config.Systemd.OldUnitInclude
 		} else {
 			return nil, errors.New("--collector.systemd.unit-whitelist and --collector.systemd.unit-include are mutually exclusive")
 		}
 	}
-	logger.Info("Parsed flag --collector.systemd.unit-include", "flag", *systemdUnitInclude)
-	systemdUnitIncludePattern := regexp.MustCompile(fmt.Sprintf("^(?:%s)$", *systemdUnitInclude))
-	logger.Info("Parsed flag --collector.systemd.unit-exclude", "flag", *systemdUnitExclude)
-	systemdUnitExcludePattern := regexp.MustCompile(fmt.Sprintf("^(?:%s)$", *systemdUnitExclude))
+	logger.Info("Parsed flag --collector.systemd.unit-include", "flag", *config.Systemd.UnitInclude)
+	systemdUnitIncludePattern := regexp.MustCompile(fmt.Sprintf("^(?:%s)$", *config.Systemd.UnitInclude))
+	logger.Info("Parsed flag --collector.systemd.unit-exclude", "flag", *config.Systemd.UnitExclude)
+	systemdUnitExcludePattern := regexp.MustCompile(fmt.Sprintf("^(?:%s)$", *config.Systemd.UnitExclude))
 
 	return &systemdCollector{
+		config:                        config,
 		unitDesc:                      unitDesc,
 		unitStartTimeDesc:             unitStartTimeDesc,
 		unitTasksCurrentDesc:          unitTasksCurrentDesc,
@@ -181,7 +165,7 @@ func NewSystemdCollector(logger *slog.Logger) (Collector, error) {
 // to reduce wait time for responses.
 func (c *systemdCollector) Update(ch chan<- prometheus.Metric) error {
 	begin := time.Now()
-	conn, err := newSystemdDbusConn()
+	conn, err := newSystemdDbusConn(*c.config.Systemd.Private)
 	if err != nil {
 		return fmt.Errorf("couldn't get dbus connection: %w", err)
 	}
@@ -230,7 +214,7 @@ func (c *systemdCollector) Update(ch chan<- prometheus.Metric) error {
 		c.logger.Debug("collectUnitStatusMetrics took", "duration_seconds", time.Since(begin).Seconds())
 	})
 
-	if *enableStartTimeMetrics {
+	if *c.config.Systemd.EnableStartTimeMetrics {
 		wg.Go(func() {
 			begin := time.Now()
 			c.collectUnitStartTimeMetrics(conn, ch, units)
@@ -238,7 +222,7 @@ func (c *systemdCollector) Update(ch chan<- prometheus.Metric) error {
 		})
 	}
 
-	if *enableTaskMetrics {
+	if *c.config.Systemd.EnableTaskMetrics {
 		wg.Go(func() {
 			begin := time.Now()
 			c.collectUnitTasksMetrics(conn, ch, units)
@@ -296,7 +280,7 @@ func (c *systemdCollector) collectUnitStatusMetrics(conn *dbus.Conn, ch chan<- p
 				c.unitDesc, prometheus.GaugeValue, isActive,
 				unit.Name, stateName, serviceType)
 		}
-		if *enableRestartsMetrics && strings.HasSuffix(unit.Name, ".service") {
+		if *c.config.Systemd.EnableRestartsMetrics && strings.HasSuffix(unit.Name, ".service") {
 			// NRestarts wasn't added until systemd 235.
 			restartsCount, err := conn.GetUnitTypePropertyContext(context.TODO(), unit.Name, "Service", "NRestarts")
 			if err != nil {
@@ -435,8 +419,8 @@ func (c *systemdCollector) collectSystemState(conn *dbus.Conn, ch chan<- prometh
 	return nil
 }
 
-func newSystemdDbusConn() (*dbus.Conn, error) {
-	if *systemdPrivate {
+func newSystemdDbusConn(systemdPrivate bool) (*dbus.Conn, error) {
+	if systemdPrivate {
 		return dbus.NewSystemdConnectionContext(context.TODO())
 	}
 	return dbus.NewWithContext(context.TODO())

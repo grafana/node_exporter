@@ -38,7 +38,7 @@ func (c testMdadmCollector) Describe(ch chan<- *prometheus.Desc) {
 }
 
 func NewTestMdadmCollector(logger *slog.Logger) (prometheus.Collector, error) {
-	mc, err := NewMdadmCollector(logger)
+	mc, err := NewMdadmCollector(testConfig, logger)
 	if err != nil {
 		return testMdadmCollector{}, err
 	}
@@ -46,8 +46,8 @@ func NewTestMdadmCollector(logger *slog.Logger) (prometheus.Collector, error) {
 }
 
 func TestMdadmStats(t *testing.T) {
-	*sysPath = "fixtures/sys"
-	*procPath = "fixtures/proc"
+	*testConfig.Path.SysPath = "fixtures/sys"
+	*testConfig.Path.ProcPath = "fixtures/proc"
 	testcase := `# HELP node_md_blocks Total number of blocks on device.
         # TYPE node_md_blocks gauge
         node_md_blocks{device="md0"} 248896
@@ -266,7 +266,7 @@ func TestMdadmStats(t *testing.T) {
 		Level:     slog.LevelError,
 		AddSource: true,
 	}))
-	collector, err := NewMdadmCollector(logger)
+	collector, err := NewMdadmCollector(testConfig, logger)
 	if err != nil {
 		panic(err)
 	}

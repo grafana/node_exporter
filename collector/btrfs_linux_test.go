@@ -103,7 +103,7 @@ func TestBtrfs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	collector := &btrfsCollector{fs: fs}
+	collector := &btrfsCollector{config: testConfig, fs: fs}
 
 	stats, err := collector.fs.Stats()
 	if err != nil {
@@ -133,7 +133,7 @@ func TestBtrfsDeviceUnusedBytesDuringShrink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	collector := &btrfsCollector{fs: fs}
+	collector := &btrfsCollector{config: testConfig, fs: fs}
 
 	stats, err := collector.fs.Stats()
 	if err != nil {

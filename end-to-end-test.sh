@@ -230,8 +230,10 @@ for flag in ${_filtered_collector_flags}; do
       if [[ $trimmed_flag =~ ^no- ]]; then
         trimmed_flag=$(echo $trimmed_flag | cut -c 4-)
       fi
-      if grep -h -E -o -- "kingpin.Flag\(\"${trimmed_flag}" ${file} > /dev/null 2>&1; then
+      # Collector flags are defined in collector/flags.go (config refactor).
+      if grep -h -E -o -- "(kingpin|a).Flag\(\"${trimmed_flag}" ${file} collector/flags.go > /dev/null 2>&1; then
         filtered_collector_flags="${filtered_collector_flags} ${flag}"
+        break
       else
        continue
       fi

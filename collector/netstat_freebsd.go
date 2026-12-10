@@ -282,7 +282,7 @@ func init() {
 	registerCollector("netstat", defaultEnabled, NewNetStatCollector)
 }
 
-func NewNetStatCollector(logger *slog.Logger) (Collector, error) {
+func NewNetStatCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &netStatCollector{}, nil
 }
 

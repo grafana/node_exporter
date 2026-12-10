@@ -20,7 +20,6 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs/resctrlfs"
 )
@@ -36,9 +35,10 @@ const resctrlSubsystem = "resctrl"
 // Mount it with:
 //
 //	mount -t resctrl resctrl /sys/fs/resctrl
-var resctrlPath = kingpin.Flag("collector.resctrl.path", "resctrl filesystem mountpoint.").Default(resctrlfs.DefaultMountPoint).String()
 
-type resctrlCollector struct{}
+type resctrlCollector struct {
+	config *NodeCollectorConfig
+}
 
 func init() {
 	registerCollector("resctrl", defaultDisabled, NewResctrlCollector)
@@ -58,14 +58,16 @@ var (
 )
 
 // NewResctrlCollector returns a new Collector exposing resctrl monitoring counters.
-func NewResctrlCollector(_ *slog.Logger) (Collector, error) {
-	return &resctrlCollector{}, nil
+func NewResctrlCollector(config *NodeCollectorConfig, _ *slog.Logger) (Collector, error) {
+	return &resctrlCollector{
+		config: config,
+	}, nil
 }
 
 func (c *resctrlCollector) Update(ch chan<- prometheus.Metric) error {
 	// The filesystem is opened on every scrape because it can be mounted and
 	// unmounted while node_exporter runs.
-	fs, err := resctrlfs.NewFS(*resctrlPath)
+	fs, err := resctrlfs.NewFS(valueOr(c.config.Resctrl.Path, resctrlfs.DefaultMountPoint))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return ErrNoData

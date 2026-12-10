@@ -16,14 +16,10 @@
 package collector
 
 import (
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
 const cpuFreqCollectorSubsystem = "cpufreq"
-
-var useCPUFreqPrefix = kingpin.Flag("collector.cpufreq.enable-cpufreq-prefix",
-	"Expose cpufreq metrics with the node_cpufreq_ prefix instead of node_cpu_. This avoids a metric name collision with the cpu collector and will be the default behavior in 2.x.").Bool()
 
 type cpuFreqDescs struct {
 	hertz           *prometheus.Desc
@@ -39,9 +35,9 @@ type cpuFreqDescs struct {
 // newCPUFreqDescs builds the cpufreq metric descriptions. It must run after
 // flag parsing because the metric prefix depends on
 // --collector.cpufreq.enable-cpufreq-prefix.
-func newCPUFreqDescs() cpuFreqDescs {
+func newCPUFreqDescs(config *NodeCollectorConfig) cpuFreqDescs {
 	subsystem := cpuCollectorSubsystem
-	if *useCPUFreqPrefix {
+	if valueOr(config.CPUFreq.EnableCPUFreqPrefix, false) {
 		subsystem = cpuFreqCollectorSubsystem
 	}
 	return cpuFreqDescs{

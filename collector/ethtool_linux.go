@@ -30,7 +30,6 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs/sysfs"
 	"github.com/safchain/ethtool"
@@ -38,11 +37,8 @@ import (
 )
 
 var (
-	ethtoolDeviceInclude   = kingpin.Flag("collector.ethtool.device-include", "Regexp of ethtool devices to include (mutually exclusive to device-exclude).").String()
-	ethtoolDeviceExclude   = kingpin.Flag("collector.ethtool.device-exclude", "Regexp of ethtool devices to exclude (mutually exclusive to device-include).").String()
-	ethtoolIncludedMetrics = kingpin.Flag("collector.ethtool.metrics-include", "Regexp of ethtool stats to include.").Default(".*").String()
-	ethtoolReceivedRegex   = regexp.MustCompile(`(^|_)rx(_|$)`)
-	ethtoolTransmitRegex   = regexp.MustCompile(`(^|_)tx(_|$)`)
+	ethtoolReceivedRegex = regexp.MustCompile(`(^|_)rx(_|$)`)
+	ethtoolTransmitRegex = regexp.MustCompile(`(^|_)tx(_|$)`)
 )
 
 type Ethtool interface {
@@ -83,8 +79,8 @@ type ethtoolCollector struct {
 // makeEthtoolCollector is the internal constructor for EthtoolCollector.
 // This allows NewEthtoolTestCollector to override its .ethtool interface
 // for testing.
-func makeEthtoolCollector(logger *slog.Logger) (*ethtoolCollector, error) {
-	fs, err := sysfs.NewFS(*sysPath)
+func makeEthtoolCollector(config *NodeCollectorConfig, logger *slog.Logger) (*ethtoolCollector, error) {
+	fs, err := sysfs.NewFS(*config.Path.SysPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open sysfs: %w", err)
 	}
@@ -94,22 +90,22 @@ func makeEthtoolCollector(logger *slog.Logger) (*ethtoolCollector, error) {
 		return nil, fmt.Errorf("failed to initialize ethtool library: %w", err)
 	}
 
-	if *ethtoolDeviceInclude != "" {
-		logger.Info("Parsed flag --collector.ethtool.device-include", "flag", *ethtoolDeviceInclude)
+	if *config.Ethtool.DeviceInclude != "" {
+		logger.Info("Parsed flag --collector.ethtool.device-include", "flag", *config.Ethtool.DeviceInclude)
 	}
-	if *ethtoolDeviceExclude != "" {
-		logger.Info("Parsed flag --collector.ethtool.device-exclude", "flag", *ethtoolDeviceExclude)
+	if *config.Ethtool.DeviceExclude != "" {
+		logger.Info("Parsed flag --collector.ethtool.device-exclude", "flag", *config.Ethtool.DeviceExclude)
 	}
-	if *ethtoolIncludedMetrics != "" {
-		logger.Info("Parsed flag --collector.ethtool.metrics-include", "flag", *ethtoolIncludedMetrics)
+	if *config.Ethtool.IncludedMetrics != "" {
+		logger.Info("Parsed flag --collector.ethtool.metrics-include", "flag", *config.Ethtool.IncludedMetrics)
 	}
 
 	// Pre-populate some common ethtool metrics.
 	return &ethtoolCollector{
 		fs:             fs,
 		ethtool:        &ethtoolLibrary{e},
-		deviceFilter:   newDeviceFilter(*ethtoolDeviceExclude, *ethtoolDeviceInclude),
-		metricsPattern: regexp.MustCompile(*ethtoolIncludedMetrics),
+		deviceFilter:   newDeviceFilter(*config.Ethtool.DeviceExclude, *config.Ethtool.DeviceInclude),
+		metricsPattern: regexp.MustCompile(*config.Ethtool.IncludedMetrics),
 		logger:         logger,
 		entries: map[string]*prometheus.Desc{
 			"rx_bytes": prometheus.NewDesc(
@@ -221,8 +217,8 @@ func buildEthtoolFQName(metric string) string {
 }
 
 // NewEthtoolCollector returns a new Collector exposing ethtool stats.
-func NewEthtoolCollector(logger *slog.Logger) (Collector, error) {
-	return makeEthtoolCollector(logger)
+func NewEthtoolCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	return makeEthtoolCollector(config, logger)
 }
 
 // updatePortCapabilities generates metrics for autonegotiate, pause and asymmetricpause.

@@ -22,6 +22,7 @@ import (
 )
 
 type zfsCollector struct {
+	config  *NodeCollectorConfig
 	sysctls []bsdSysctl
 	logger  *slog.Logger
 }
@@ -30,8 +31,9 @@ const (
 	zfsCollectorSubsystem = "zfs"
 )
 
-func NewZFSCollector(logger *slog.Logger) (Collector, error) {
+func NewZFSCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &zfsCollector{
+		config: config,
 		sysctls: []bsdSysctl{
 			{
 				name:        "abdstats_linear_count_total",

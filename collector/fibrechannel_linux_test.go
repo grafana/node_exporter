@@ -31,13 +31,13 @@ func TestFibreChannelCollector(t *testing.T) {
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
-	// Override sysPath to point to our fixtures
+	// Override testConfig.Path.SysPath to point to our fixtures
 	testSysPath := "fixtures/sys"
-	oldSysPath := *sysPath
-	*sysPath = testSysPath
-	defer func() { *sysPath = oldSysPath }()
+	oldSysPath := *testConfig.Path.SysPath
+	*testConfig.Path.SysPath = testSysPath
+	defer func() { *testConfig.Path.SysPath = oldSysPath }()
 
-	collector, err := NewFibreChannelCollector(logger)
+	collector, err := NewFibreChannelCollector(testConfig, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -42,8 +42,8 @@ const (
 )
 
 // NewNFSdCollector returns a new Collector exposing /proc/net/rpc/nfsd statistics.
-func NewNFSdCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := nfs.NewFS(*procPath)
+func NewNFSdCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := nfs.NewFS(*config.Path.ProcPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open procfs: %w", err)
 	}

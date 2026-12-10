@@ -124,10 +124,10 @@ func TestXfrmStats(t *testing.T) {
 	# TYPE node_xfrm_out_state_seq_error_packets_total counter
 	node_xfrm_out_state_seq_error_packets_total 543
 	`
-	*procPath = "fixtures/proc"
+	*testConfig.Path.ProcPath = "fixtures/proc"
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	c, err := NewXfrmCollector(logger)
+	c, err := NewXfrmCollector(testConfig, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

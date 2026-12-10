@@ -34,8 +34,8 @@ func init() {
 	registerCollector("kernel_hung", defaultEnabled, NewKernelHungCollector)
 }
 
-func NewKernelHungCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := procfs.NewFS(*procPath)
+func NewKernelHungCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := procfs.NewFS(*config.Path.ProcPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open procfs: %w", err)
 	}

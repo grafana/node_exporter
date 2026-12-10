@@ -51,6 +51,7 @@ import "C"
 const ClocksPerSec = float64(C.CLK_TCK)
 
 type statCollector struct {
+	config *NodeCollectorConfig
 	cpu    *prometheus.Desc
 	logger *slog.Logger
 }
@@ -60,8 +61,9 @@ func init() {
 }
 
 // NewCPUCollector returns a new Collector exposing CPU stats.
-func NewCPUCollector(logger *slog.Logger) (Collector, error) {
+func NewCPUCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &statCollector{
+		config: config,
 		cpu:    nodeCPUSecondsDesc,
 		logger: logger,
 	}, nil

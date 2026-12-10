@@ -113,18 +113,20 @@ func init() {
 
 // bcachefsCollector collects metrics from bcachefs filesystems.
 type bcachefsCollector struct {
+	config *NodeCollectorConfig
 	fs     bcachefs.FS
 	logger *slog.Logger
 }
 
 // NewBcachefsCollector returns a new Collector exposing bcachefs statistics.
-func NewBcachefsCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := bcachefs.NewFS(*sysPath)
+func NewBcachefsCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := bcachefs.NewFS(*config.Path.SysPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open sysfs: %w", err)
 	}
 
 	return &bcachefsCollector{
+		config: config,
 		fs:     fs,
 		logger: logger,
 	}, nil
@@ -135,7 +137,7 @@ func (c *bcachefsCollector) Update(ch chan<- prometheus.Metric) error {
 	stats, err := c.fs.Stats()
 	if err != nil {
 		if os.IsNotExist(err) {
-			c.logger.Debug("bcachefs sysfs path does not exist", "path", sysFilePath("fs/bcachefs"))
+			c.logger.Debug("bcachefs sysfs path does not exist", "path", c.config.Path.sysFilePath("fs/bcachefs"))
 			return ErrNoData
 		}
 		return fmt.Errorf("failed to retrieve bcachefs stats: %w", err)

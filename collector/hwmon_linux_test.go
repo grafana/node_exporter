@@ -67,16 +67,16 @@ func (t testHwmonCollector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func newTestHwmonCollector() *hwMonCollector {
-	return &hwMonCollector{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	return &hwMonCollector{config: testConfig, logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
 }
 
 // Two hwmon entries sharing the same parent device — the configuration
 // that triggered #3637 on ASUS WMI laptops — must produce distinct chip
 // labels and not error during gather.
 func TestHwmonDuplicateChipNamesAreDisambiguated(t *testing.T) {
-	prev := *sysPath
-	t.Cleanup(func() { *sysPath = prev })
-	*sysPath = "fixtures/sys/hwmon/duplicate_chip_names"
+	prev := *testConfig.Path.SysPath
+	t.Cleanup(func() { *testConfig.Path.SysPath = prev })
+	*testConfig.Path.SysPath = "fixtures/sys/hwmon/duplicate_chip_names"
 
 	chips, err := gatherChipLabels(t, newTestHwmonCollector())
 	if err != nil {
@@ -99,9 +99,9 @@ func TestHwmonDuplicateChipNamesAreDisambiguated(t *testing.T) {
 // When chip names are already unique, the collector must leave them alone
 // — no surprise suffixes for unaffected users.
 func TestHwmonUniqueChipNamesAreUnchanged(t *testing.T) {
-	prev := *sysPath
-	t.Cleanup(func() { *sysPath = prev })
-	*sysPath = "fixtures/sys/hwmon/unique_chip_names"
+	prev := *testConfig.Path.SysPath
+	t.Cleanup(func() { *testConfig.Path.SysPath = prev })
+	*testConfig.Path.SysPath = "fixtures/sys/hwmon/unique_chip_names"
 
 	chips, err := gatherChipLabels(t, newTestHwmonCollector())
 	if err != nil {
@@ -119,9 +119,9 @@ func TestHwmonUniqueChipNamesAreUnchanged(t *testing.T) {
 // disambiguator collapses too. We must still emit unique chip labels by
 // falling back to the hwmonX basename.
 func TestHwmonDuplicateChipNamesWithSameNameFile(t *testing.T) {
-	prev := *sysPath
-	t.Cleanup(func() { *sysPath = prev })
-	*sysPath = "fixtures/sys/hwmon/same_name_file"
+	prev := *testConfig.Path.SysPath
+	t.Cleanup(func() { *testConfig.Path.SysPath = prev })
+	*testConfig.Path.SysPath = "fixtures/sys/hwmon/same_name_file"
 
 	chips, err := gatherChipLabels(t, newTestHwmonCollector())
 	if err != nil {

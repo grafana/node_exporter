@@ -24,7 +24,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/procfs"
 )
@@ -62,7 +61,6 @@ var (
 		ipvsLabelProto,
 		ipvsLabelLocalMark,
 	}
-	ipvsLabels = kingpin.Flag("collector.ipvs.backend-labels", "Comma separated list for IPVS backend stats labels.").Default(strings.Join(fullIpvsBackendLabels, ",")).String()
 )
 
 func init() {
@@ -71,23 +69,27 @@ func init() {
 
 // NewIPVSCollector sets up a new collector for IPVS metrics. It accepts the
 // "procfs" config parameter to override the default proc location (/proc).
-func NewIPVSCollector(logger *slog.Logger) (Collector, error) {
-	return newIPVSCollector(logger)
+func NewIPVSCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	return newIPVSCollector(config, logger)
 }
 
-func newIPVSCollector(logger *slog.Logger) (*ipvsCollector, error) {
+func newIPVSCollector(config *NodeCollectorConfig, logger *slog.Logger) (*ipvsCollector, error) {
 	var (
 		c         ipvsCollector
 		err       error
 		subsystem = "ipvs"
 	)
 
-	if c.backendLabels, err = c.parseIpvsLabels(*ipvsLabels); err != nil {
+	labels := valueOr(config.IPVS.Labels, "")
+	if !config.IPVS.LabelsSet && labels == "" { // use default labels if flag is not set
+		labels = strings.Join(fullIpvsBackendLabels, ",")
+	}
+	if c.backendLabels, err = c.parseIpvsLabels(labels); err != nil {
 		return nil, err
 	}
 
 	c.logger = logger
-	c.fs, err = procfs.NewFS(*procPath)
+	c.fs, err = procfs.NewFS(*config.Path.ProcPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open procfs: %w", err)
 	}

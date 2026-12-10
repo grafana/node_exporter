@@ -82,8 +82,8 @@ type dmMultipathCollector struct {
 
 // NewDMMultipathCollector returns a new Collector exposing Device Mapper
 // multipath device metrics from /sys/block/dm-*.
-func NewDMMultipathCollector(logger *slog.Logger) (Collector, error) {
-	fs, err := blockdevice.NewFS(*procPath, *sysPath)
+func NewDMMultipathCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
+	fs, err := blockdevice.NewFS(*config.Path.ProcPath, *config.Path.SysPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open sysfs: %w", err)
 	}

@@ -56,6 +56,7 @@ type osRelease struct {
 }
 
 type osReleaseCollector struct {
+	config             *NodeCollectorConfig
 	logger             *slog.Logger
 	os                 *osRelease
 	osMutex            sync.RWMutex
@@ -110,8 +111,9 @@ var (
 )
 
 // NewOSCollector returns a new Collector exposing os-release information.
-func NewOSCollector(logger *slog.Logger) (Collector, error) {
+func NewOSCollector(config *NodeCollectorConfig, logger *slog.Logger) (Collector, error) {
 	return &osReleaseCollector{
+		config:             config,
 		logger:             logger,
 		osReleaseFilenames: []string{etcOSRelease, usrLibOSRelease, systemVersionPlist},
 	}, nil
@@ -182,7 +184,7 @@ func (c *osReleaseCollector) UpdateStruct(path string) error {
 
 func (c *osReleaseCollector) Update(ch chan<- prometheus.Metric) error {
 	for i, path := range c.osReleaseFilenames {
-		err := c.UpdateStruct(*rootfsPath + path)
+		err := c.UpdateStruct(*c.config.Path.RootfsPath + path)
 		if err == nil {
 			break
 		}
